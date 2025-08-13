@@ -1,0 +1,191 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculus Tutor</title>
+  <link rel="icon" href="">
+
+  <!-- MathJax -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async
+          src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to right, #141e30, #243b55);
+      color: #eee; min-height: 100vh; display: flex;
+      justify-content: center; align-items: center; padding: 20px;
+    }
+    .container {
+      background: rgba(255 255 255 / 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      max-width: 480px; width: 100%; padding: 30px 25px;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+    }
+    h2 {
+      text-align: center; margin-bottom: 15px;
+      font-weight: 700; letter-spacing: 1.1px; font-size: 2rem;
+    }
+    .btn-group {
+      text-align: center; margin-bottom: 25px;
+    }
+    button.btn-func {
+      background-color: #3366ff; border: none; color: white;
+      font-weight: 600; padding: 10px 18px; margin: 6px 8px;
+      border-radius: 8px; cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.15s ease;
+      font-size: 1rem; min-width: 110px;
+    }
+    button.btn-func:hover, button.btn-func:focus {
+      background-color: #254eda; outline: none; transform: scale(1.05);
+    }
+    button.btn-func:active {
+      background-color: #1b3cb7; transform: scale(0.95);
+    }
+    button.btn-derivative { background-color: #ffffff; color: #222; }
+    button.btn-derivative:hover { background-color: #cbcbcb; }
+    button.btn-integral { background-color: #ffffff; color: #222; }
+    button.btn-integral:hover { background-color: #cbcbcb; }
+    button.btn-limit { background-color: #ffffff; color: #222; }
+    button.btn-limit:hover { background-color: #cbcbcb; color: #222; }
+    button.btn-solve { background-color: #ffffff; color: #222; }
+    button.btn-solve:hover { background-color: #cbcbcb; }
+
+    label {
+      display: block; margin-bottom: 8px; font-weight: 600; font-size: 1.1rem;
+    }
+    input[type="text"] {
+      width: 100%; padding: 12px 14px; font-size: 1rem;
+      border-radius: 10px; border: none; outline: none;
+      box-shadow: inset 0 0 8px rgba(255 255 255 / 0.2);
+      margin-bottom: 8px; color: #222;
+    }
+    input[type="text"]::placeholder { color: #999; }
+    .math-preview {
+      background: #fff; color: #222; border-radius: 10px;
+      padding: 12px 16px; font-size: 1.3rem; min-height: 45px;
+      margin-bottom: 20px; box-shadow: 0 0 8px rgba(255 255 255 / 0.2);
+      overflow-wrap: break-word;
+    }
+    .chat-box {
+      max-height: 240px; overflow-y: auto;
+      background: rgba(255 255 255 / 0.15);
+      border-radius: 14px; padding: 18px 20px;
+      margin-bottom: 20px; font-size: 1rem; line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .chat-box p strong { color: #a3cef1; }
+    .chat-placeholder {
+      color: #bbb; text-align: center; font-style: italic;
+    }
+    button.submit-btn {
+      background-color: #3366ff; border: none; color: white;
+      font-weight: 700; padding: 14px 0; border-radius: 14px;
+      cursor: pointer; width: 100%; font-size: 1.25rem;
+      transition: background-color 0.3s ease;
+    }
+    button.submit-btn:hover, button.submit-btn:focus {
+      background-color: #254eda; outline: none;
+    }
+    button.submit-btn:active {
+      background-color: #1b3cb7;
+    }
+    @media (max-width: 500px) {
+      button.btn-func {
+        font-size: 0.9rem; min-width: 90px; padding: 8px 12px; margin: 5px 5px;
+      }
+    }
+    .plot-container {
+      text-align: center; margin-top: 20px;
+    }
+    .plot-container img {
+      max-width: 100%; height: auto;
+      border-radius: 8px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Calcul(us)ator</h2>
+
+    <div class="btn-group" role="group" aria-label="Calculation functions">
+      <button class="btn-func btn-derivative" type="button" onclick="setAction('derivative')">Derivative</button>
+      <button class="btn-func btn-integral" type="button" onclick="setAction('integral')">Integral</button>
+      <button class="btn-func btn-limit" type="button" onclick="setAction('limit')">Limit</button>
+      <button class="btn-func btn-solve" type="button" onclick="setAction('solve')">Solve Equation</button>
+    </div>
+
+    <form method="post" onsubmit="return validateInput()">
+      {% csrf_token %}
+      <label for="problem">Enter your expression:</label>
+      <input
+        type="text" id="problem" name="problem"
+        placeholder="e.g. x^2 + 3*x - 5" value="{{ problem|default:'' }}"
+        oninput="updatePreview()" autocomplete="off" required
+      />
+      <input type="hidden" name="action" id="hidden-action" value="{{ action|default:'derivative' }}" />
+
+      <small style="color:#ccc;">Math Preview:</small>
+      <div id="math-preview" class="math-preview"></div>
+
+      <button type="submit" class="submit-btn">Get Answer</button>
+    </form>
+
+    <div class="chat-box" aria-live="polite" aria-atomic="true">
+      {% if response %}
+        <p><strong>Tutor:</strong> <span id="response-text">{{ response }}</span></p>
+      {% else %}
+        <p class="chat-placeholder">Ask me a calculus problem!</p>
+      {% endif %}
+    </div>
+
+    {% if plot_url %}
+    <div class="plot-container">
+      <img src="{{ plot_url }}" alt="Graph of the expression" />
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    // Set initial action
+    function setAction(actionType) {
+      document.getElementById("hidden-action").value = actionType;
+      // Optional: Highlight active button or update UI
+    }
+
+    // Update live MathJax preview
+    function updatePreview() {
+      const expr = document.getElementById("problem").value.trim();
+      const preview = document.getElementById("math-preview");
+      if (!expr) {
+        preview.innerHTML = "";
+      } else {
+        preview.innerHTML = `\\(${expr}\\)`;
+        if (window.MathJax) MathJax.typesetPromise();
+      }
+    }
+
+    // Validate form input before submit
+    function validateInput() {
+      const expr = document.getElementById("problem").value.trim();
+      if (!expr) {
+        alert("Please enter a calculus expression.");
+        return false;
+      }
+      return true;
+    }
+
+    // Initialize preview with existing value
+    document.addEventListener("DOMContentLoaded", () => {
+      updatePreview();
+    });
+  </script>
+</body>
+</html>
